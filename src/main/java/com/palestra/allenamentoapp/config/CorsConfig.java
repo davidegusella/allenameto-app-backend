@@ -1,21 +1,45 @@
 package com.palestra.allenamentoapp.config;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.web.servlet.config.annotation.CorsRegistry;
-import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+/**
+ * Configurazione CORS: serve solo quando l'app gira nel browser (Flutter web).
+ *
+ * L'app mobile non è soggetta a CORS. Le origini ammesse si leggono dalla
+ * variabile CORS_ORIGINS, separate da virgola, per esempio "http://localhost:[*]".
+ */
 @Configuration
-public class CorsConfig implements WebMvcConfigurer {
+public class CorsConfig {
 
-    @Override
-    public void addCorsMappings(CorsRegistry registry) {
+  /** @param origini origini ammesse, separate da virgola (vuoto = nessuna) */
+  @Bean
+  CorsConfigurationSource corsConfigurationSource(@Value("${app.cors-origins:}") String origini) {
+    CorsConfiguration config = new CorsConfiguration();
+    config.setAllowedOriginPatterns(origini(origini));
+    config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+    config.setAllowedHeaders(List.of("Content-Type", "Authorization"));
 
-        // Abilita chiamate per tutte le API ( /api/** )
-        registry.addMapping("/api/**")
-                .allowedOrigins("172.16.229.76:8080")  // Indica il dominio del frontend (modifica se necessario)
-                .allowedMethods("GET", "POST", "PUT", "DELETE")  // Specifica i metodi HTTP permessi
-                .allowedHeaders("*")  // Permette tutti gli header
-                .allowCredentials(true);  // Permette l'invio di credenziali (ad esempio, i cookie o l'autenticazione)
+    UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+    source.registerCorsConfiguration("/api/**", config);
+    return source;
+  }
+
+  /** @return le origini ammesse, lette da un testo separato da virgole; usate anche dal WebSocket della chat */
+  static List<String> origini(String testo) {
+    List<String> origini = new ArrayList<>();
+    for (String origine : testo.split(",")) {
+      String pulita = origine.trim();
+      if (!pulita.isEmpty()) {
+        origini.add(pulita);
+      }
     }
+    return origini;
+  }
 }
-//
